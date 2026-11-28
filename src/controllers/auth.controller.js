@@ -21,7 +21,7 @@ const register = async (req, res, next) => {
 
     const registerRes = await registerService(username, email, hashed);
 
-    const token = GenerateToken({ id: registerRes.id }, res);
+    const token = GenerateToken(registerRes, res);
 
     return res.status(201).json({
       success: true,
@@ -49,7 +49,7 @@ const login = async (req, res, next) => {
       throw new AppError("Invalid username or password", 401);
     }
 
-    const token = GenerateToken({ id: result.id }, res);
+    const token = GenerateToken(result, res);
 
     return res.status(200).json({
       success: true,

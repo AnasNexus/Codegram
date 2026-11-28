@@ -11,7 +11,7 @@ const GenerateToken = (user, res) => {
   });
 
   res.cookie("token", token, {
-    MaxAge: 1000 * 60 * 60 * 24 * 7,
+    MaxAge: 604800000,
     sameSite: false,
     secure: process.env.NODE_ENV === "production",
   });
