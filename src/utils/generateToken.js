@@ -4,7 +4,7 @@ const GenerateToken = (user, res) => {
   const payaload = {
     username: user.username,
     email: user.email,
-    uuid: user.uuid,
+    uuid: user.id,
   };
   const token = jwt.sign(payaload, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN,
