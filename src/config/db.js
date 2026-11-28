@@ -1,5 +1,6 @@
 const { PrismaMariaDb } = require("@prisma/adapter-mariadb");
 const { PrismaClient } = require("@prisma/client");
+const logger = require("./logger");
 
 const adapter = new PrismaMariaDb({
   host: process.env.DB_HOST,
@@ -15,9 +16,9 @@ const prisma = new PrismaClient({ adapter });
 const connectDB = async () => {
   try {
     await prisma.$connect();
-    console.log("DB Connected Successful");
+    logger.info("DB Connected Successfuly");
   } catch (error) {
-    console.log("error", error);
+    logger.error({ err: error }, "Error While Connection To The DB");
     process.exit(1);
   }
 };

@@ -1,13 +1,10 @@
 const express = require("express");
 // Define Router
 const api = express.Router();
-
-// Express-Rate-Limit
-const { limiter, authLimiter } = require("../middlewares/ratelimit");
-
 // Routers
-const authRouter = require("./auth");
+const authRouter = require("./auth.routes");
+const PostersRouter = require("./posters.routes");
 
 api.use("/auth", authRouter);
-
+api.use("/posters", PostersRouter);
 module.exports = api;

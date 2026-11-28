@@ -1,39 +1,40 @@
 const { prisma } = require("../config/db");
-const { Prisma } = require("@prisma/client");
-const registerService = async (username, email, password, next) => {
-  try {
-    const result = await prisma.user.create({
-      data: {
-        username,
-        email,
-        password,
-      },
-    });
 
-    return result;
-  } catch (error) {
-    next(error);
-  }
+const registerService = async (username, email, password) => {
+  const result = await prisma.user.create({
+    data: {
+      username,
+      email,
+      password,
+    },
+    select: {
+      id: true,
+      username: true,
+      email: true,
+      createdAt: true,
+    },
+  });
+
+  return result;
 };
 
-const loginService = async (username, next) => {
-  try {
-    const result = await prisma.user.findFirst({
-      where: {
-        username,
-      },
-      select: {
-        username: true,
-        email: true,
-        id: true,
-        password: true,
-      },
-    });
+const loginService = async (identifier) => {
+  const result = await prisma.user.findFirst({
+    where: {
+      OR: [{ username: identifier }, { email: identifier }],
+    },
+    select: {
+      id: true,
+      username: true,
+      email: true,
+      password: true,
+    },
+  });
 
-    return result;
-  } catch (error) {
-    next(error);
-  }
+  return result;
 };
 
-module.exports = { registerService, loginService };
+module.exports = {
+  registerService,
+  loginService,
+};

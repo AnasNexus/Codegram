@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const logger = require("../config/logger");
 const authToken = (req, res, next) => {
   const authHeaders = req.headers.authrization;
 
@@ -15,7 +16,7 @@ const authToken = (req, res, next) => {
 
     next();
   } catch (error) {
-    console.error(error);
+    logger.error("JWT Auth Error : ", error);
     return res
       .status(401)
       .json({ success: false, msg: "Invalid or Expired Token ..." });

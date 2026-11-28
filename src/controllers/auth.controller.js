@@ -1,70 +1,59 @@
 const { registerService, loginService } = require("../services/auth.service");
 const CheckIfExists = require("../services/exists.service");
 const bcrypt = require("bcrypt");
+
 const { GenerateToken } = require("../utils/generateToken");
+const AppError = require("../utils/AppError");
 
 const register = async (req, res, next) => {
   try {
     const { username, password, email } = req.body;
 
-    if (!username || !password || !email) {
-      return res.status(400).json({ success: false, msg: "Mssing Data" });
+    const alreadyExists = await CheckIfExists(username, email);
+
+    if (alreadyExists) {
+      throw new AppError("Username or Email already exists", 409);
     }
 
-    const AlreadyExists = await CheckIfExists(username, email);
+    const salt = await bcrypt.genSalt(Number(process.env.BCRYPT_SALT_ROUNDS));
 
-    if (!AlreadyExists) {
-      const salt = await bcrypt.genSalt(Number(process.env.BCRYPT_SALT_ROUNDS));
-      const hashed = await bcrypt.hash(password, salt);
+    const hashed = await bcrypt.hash(password, salt);
 
-      const registerRes = await registerService(username, email, hashed, next);
+    const registerRes = await registerService(username, email, hashed);
 
-      const token = GenerateToken({ username, password, email }, res);
-      return res.status(201).json({
-        success: true,
-        result: registerRes,
-        token: token,
-      });
-      //
-    }
-    return res.status(409).json({
-      success: false,
-      msg: "conflict",
+    const token = GenerateToken({ id: registerRes.id }, res);
+
+    return res.status(201).json({
+      success: true,
+      result: registerRes,
+      token,
     });
   } catch (error) {
     next(error);
   }
 };
+
 const login = async (req, res, next) => {
-  const { username, password } = req.body;
-
-  if (!username || !password) {
-    return res.status(400).json({
-      success: false,
-      msg: "Missing Data",
-    });
-  }
-
   try {
+    const { username, password } = req.body;
+
     const result = await loginService(username);
-    if (result) {
-      const is_compare = await bcrypt.compare(password, result.password);
-      if (is_compare) {
-        console.log(result);
-        const token = GenerateToken(result, res);
-        return res.status(200).json({
-          success: true,
-          token: token,
-        });
-      }
-      return res.status(401).json({
-        success: false,
-        msg: "Invalid username or Password",
-      });
+
+    if (!result) {
+      throw new AppError("Invalid username or password", 401);
     }
-    return res.status(401).json({
-      success: false,
-      msg: "Invalid username or Password",
+
+    const isCompare = await bcrypt.compare(password, result.password);
+
+    if (!isCompare) {
+      throw new AppError("Invalid username or password", 401);
+    }
+
+    const token = GenerateToken({ id: result.id }, res);
+
+    return res.status(200).json({
+      success: true,
+      token,
     });
   } catch (error) {
     next(error);
@@ -73,11 +62,15 @@ const login = async (req, res, next) => {
 
 const logout = (req, res, next) => {
   try {
-    res.cookie("token", "", {
-      MaxAge: Date.now(),
+    res.clearCookie("token", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
     });
+
     return res.status(200).json({
       success: true,
+      message: "Logged out successfully",
     });
   } catch (error) {
     next(error);
