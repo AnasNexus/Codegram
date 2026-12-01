@@ -10,10 +10,12 @@ const {
   removePosterController,
   updatePosterController,
 } = require("../controllers/posters.controller");
+const authToken = require("../middlewares/auth.middleware");
 
 const posters = express.Router();
 
 posters.use(postersLimiter);
+posters.use(authToken);
 
 posters.post("/add-poster", addPosterController);
 posters.delete("/remove-poster", removePosterController);
